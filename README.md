@@ -1,5 +1,9 @@
 # Mum's Stylist
 
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Mum's Stylist — Wardrobe & Outfit Matcher" width="100%">
+</p>
+
 A mobile-first wardrobe and outfit matching app. Keep a private catalogue of clothes, hijabs, shoes, and bags; upload a shopping screenshot to see how it might work with pieces you already own.
 
 ## What works in the MVP
@@ -63,6 +67,31 @@ The backend sends `X-ILMU-No-Capture: true` to opt these image requests out of I
 
 The match score is a weighted stylist assessment: colour harmony 25%, occasion/formality fit 20%, item role/category suitability 20%, coordination with owned wardrobe pieces and relevant accessories 25%, and pattern/style cohesion 10%. Each factor is rated from 0 to 100 and combined by the backend; accessories that are not needed or not owned do not count against the user. It is a recommendation, not an objective measurement.
 
+## Live deployment
+
+The app is deployed with a split setup:
+
+- **Frontend (Vue):** [jom-bina-mum-stylist.vercel.app](https://jom-bina-mum-stylist.vercel.app) on Vercel (free Hobby plan, Vite build, root directory `server/client`).
+- **Backend (Flask Docker):** [jom-bina-mum-stylist-api.onrender.com](https://jom-bina-mum-stylist-api.onrender.com) on Render (free plan, Docker runtime, root directory `server`, gunicorn serves `app:app`).
+
+`server/client/vercel.json` rewrites `/api/*` and `/uploads/*` from the Vercel domain to the Render service, so the frontend keeps using same-origin paths. Pushes to `main` auto-deploy both services.
+
+Render backend environment variables (set in the Render dashboard, never in git):
+
+| Variable | Value |
+| --- | --- |
+| `SECRET_KEY` | generated random secret |
+| `ILMU_API_KEY` | your ILMU key |
+| `WARDROBE_DATA_DIR` | `/var/data` |
+| `WARDROBE_UPLOAD_DIR` | `/var/data/uploads` |
+| `ENABLE_DEMO_ACCOUNT` | `true` for the shared demo |
+
+Free-tier limitations to know before a demo:
+
+- The Render instance spins down after ~15 minutes of inactivity; the first request after that takes 50+ seconds. Warm it up beforehand with `curl https://jom-bina-mum-stylist.vercel.app/api/health`.
+- The free plan has no persistent disk, so the SQLite database and uploaded photos are wiped on every deploy and spin-down. Register a fresh account and re-add wardrobe items right before recording the demo.
+- For durable data, upgrade the Render service to a paid plan and attach a persistent disk mounted at `/var/data` (a `render.yaml` blueprint with this configuration is already in the repo).
+
 ## Run with Docker Compose
 
 With Docker Desktop running:
@@ -72,6 +101,15 @@ docker compose up --build
 ```
 
 Open `http://localhost:5173`. SQLite and uploaded photos persist in Docker volumes. Add the ILMU environment variables to `server\.env` if you want to enable AI analysis.
+
+To run the production backend image directly:
+
+```powershell
+docker build -t mum-stylist-api .\server
+docker run --rm -p 5000:5000 -e PORT=5000 mum-stylist-api
+```
+
+The container starts gunicorn (`--timeout 120`) instead of the Flask development server.
 
 ## Tests and build
 

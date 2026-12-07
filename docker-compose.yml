@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: ./server
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-local-development-only-change-before-deploy}
+      FRONTEND_ORIGIN: http://localhost:5173
+      WARDROBE_DATA_DIR: /app/data
+      WARDROBE_UPLOAD_DIR: /app/uploads
+    env_file:
+      - path: ./server/.env
+        required: false
+    ports:
+      - "5000:5000"
+    volumes:
+      - wardrobe-data:/app/data
+      - wardrobe-uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./server/client
+    environment:
+      API_PROXY_TARGET: http://backend:5000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  wardrobe-data:
+  wardrobe-uploads:

@@ -1,1 +1,87 @@
-# jom-bina-mum-stylist
+# Mum's Stylist
+
+A mobile-first wardrobe and outfit matching app. Keep a private catalogue of clothes, hijabs, shoes, and bags; upload a shopping screenshot to see how it might work with pieces you already own.
+
+## What works in the MVP
+
+- Email and password accounts, with a private wardrobe for each account.
+- A shared demo login for trying the app without creating an account.
+- Wardrobe photo uploads for clothing, hijabs, shoes, bags, hats, and bracelets, with colour, pattern, occasion, and formality tags.
+- Upload up to four shopping photos per outfit check, label each item by category, optionally select several saved wardrobe pieces to assess together, and save the complete image set with the match.
+- A stylized mannequin outfit visualization using locally background-removed shopping and wardrobe photos; it is an illustrative mockup, not a photorealistic virtual try-on.
+- Responsive Vue interface, Flask API, and SQLite storage.
+- ILMU image matching via its OpenAI-compatible Chat Completions API and `ilmu-vision-v1.3`.
+
+## Run locally on Windows
+
+You need Python 3.10+ and Node.js 20.19+ or 22.12+.
+
+1. Start the Flask API in a PowerShell window:
+
+   ```powershell
+   cd server
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   python app.py
+   ```
+
+2. In another PowerShell window, start the frontend:
+
+   ```powershell
+   cd server\client
+   npm install
+   npm run dev
+   ```
+
+3. Open the local Vite URL shown in the frontend terminal (normally `http://localhost:5173`), create an account, and add wardrobe items.
+
+The API listens on `http://localhost:5000`. SQLite data and uploaded images are created under `server\data` and `server\uploads`.
+
+The mannequin generates transparent foreground cutouts locally with a small CPU model. On the first cutout request, the model downloads once and is cached under `server\data\cutout-models`; Docker persists it in the `wardrobe-data` volume. Original uploads are unchanged. This removes image backgrounds, but does not isolate a shirt from a person wearing it. Use the shopping-photo crop tool and close-up wardrobe photos for better placement. The result remains a visual approximation. Outfit matching itself continues to send images to ILMU as described below.
+
+### Demo login
+
+- Email: `demo@mumstylist.local`
+- Password: `MumStylistDemo2026!`
+
+The demo account is shared and its wardrobe and saved looks persist locally. Do not upload personal photos or private information to it. Set `ENABLE_DEMO_ACCOUNT=false` in `server\.env` before deployment to disable it.
+
+### Enable AI outfit analysis
+
+Outfit analysis requires an ILMU API key. Create one in the [ILMU Console](https://console.ilmu.ai/dashboard/keys) and add it to `server\.env` (preserve any existing local settings). On the match screen, select the garment type and optionally drag a crop around the item to reduce distractions from the model and background:
+
+```env
+ILMU_API_KEY=your-key
+ILMU_BASE_URL=https://api.ilmu.ai/v1
+ILMU_VISION_MODEL=ilmu-vision-v1.3
+```
+
+Restart Flask after configuration. The endpoint and model are confirmed against ILMU's published API docs, and a live match request was tested using synthetic images only. The backend sends up to four shopping images and up to 10 wardrobe images; selecting wardrobe pieces limits the analysis to those pieces. Consider model usage when checking a full outfit set. ILMU's `ilmu-vision-v1.3` accepts image input but does not support JSON mode, so the app requests and validates a JSON-shaped text response.
+
+The backend sends `X-ILMU-No-Capture: true` to opt these image requests out of ILMU request-content capture. Check the Console usage dashboard and current [model pricing](https://console.ilmu.ai/pricing) when testing.
+
+The match score is a weighted stylist assessment: colour harmony 25%, occasion/formality fit 20%, item role/category suitability 20%, coordination with owned wardrobe pieces and relevant accessories 25%, and pattern/style cohesion 10%. Each factor is rated from 0 to 100 and combined by the backend; accessories that are not needed or not owned do not count against the user. It is a recommendation, not an objective measurement.
+
+## Run with Docker Compose
+
+With Docker Desktop running:
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost:5173`. SQLite and uploaded photos persist in Docker volumes. Add the ILMU environment variables to `server\.env` if you want to enable AI analysis.
+
+## Tests and build
+
+```powershell
+cd server
+python -m unittest discover -s tests -v
+cd client
+npm run build
+```
+
+## Privacy and configuration
+
+Passwords are hashed. Wardrobe and match image routes require sign-in and verify image ownership. Do not commit `server\.env`; it may contain local credentials. The included development secret is for local use only and must be replaced before deployment.

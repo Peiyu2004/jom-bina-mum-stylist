@@ -1,0 +1,17 @@
+node_modules/
+client/dist/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.env
+.env.local
+**/data/*.db
+**/data/*.sqlite
+**/data/*.sqlite3
+server/data/cutouts/
+server/data/cutout-models/
+server/uploads/*
+!server/uploads/.gitkeep

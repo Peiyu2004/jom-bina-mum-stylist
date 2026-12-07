@@ -97,6 +97,7 @@ def get_db():
             is_liked INTEGER NOT NULL DEFAULT 0,
             is_saved INTEGER NOT NULL DEFAULT 0,
             mannequin_layout TEXT NOT NULL DEFAULT '{}',
+            wardrobe_item_ids TEXT NOT NULL DEFAULT '[]',
             created_at TEXT NOT NULL
         );
         """
@@ -112,6 +113,8 @@ def get_db():
         conn.execute("ALTER TABLE matches ADD COLUMN shopping_categories TEXT NOT NULL DEFAULT '[]'")
     if "mannequin_layout" not in match_columns:
         conn.execute("ALTER TABLE matches ADD COLUMN mannequin_layout TEXT NOT NULL DEFAULT '{}'")
+    if "wardrobe_item_ids" not in match_columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN wardrobe_item_ids TEXT NOT NULL DEFAULT '[]'")
     return conn
 
 
@@ -146,19 +149,21 @@ def serialize_match(row):
         }
         for index, item_filename in enumerate(filenames)
     ]
-    for field in ("score_breakdown", "pairings", "clashes", "missing_pieces", "mannequin_layout"):
+    for field in ("score_breakdown", "pairings", "clashes", "missing_pieces", "mannequin_layout", "wardrobe_item_ids"):
         match[field] = json.loads(match[field])
     match["is_liked"] = bool(match["is_liked"])
     match["is_saved"] = bool(match["is_saved"])
     return match
 
 
-def paired_wardrobe_items(conn, user_id, pairings):
+def paired_wardrobe_items(conn, user_id, pairings, allowed_ids=None):
     pairing_by_id = {}
     for pairing in pairings:
         match = re.search(r"\b(?:wardrobe\s*)?id\s*[:#]?\s*(\d+)\b", pairing, re.IGNORECASE)
         if match:
-            pairing_by_id[int(match.group(1))] = pairing
+            item_id = int(match.group(1))
+            if allowed_ids is None or item_id in allowed_ids:
+                pairing_by_id[item_id] = pairing
     if not pairing_by_id:
         return []
 
@@ -602,8 +607,8 @@ def analyze_match():
     cursor = conn.execute(
         """INSERT INTO matches
         (user_id, shopping_filename, shopping_filenames, shopping_categories, score, score_breakdown,
-         target_item, explanation, pairings, clashes, missing_pieces, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+         target_item, explanation, pairings, clashes, missing_pieces, wardrobe_item_ids, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             session["user_id"],
             shopping_filename,
@@ -616,6 +621,7 @@ def analyze_match():
             json.dumps(result["pairings"]),
             json.dumps(result["clashes"]),
             json.dumps(result["missing_pieces"]),
+            json.dumps(selected_ids),
             now_iso(),
         ),
     )
@@ -632,7 +638,9 @@ def analyze_match():
         for index, filename in enumerate(shopping_filenames)
     ]
     result["target_item"] = target_item
-    result["wardrobe_items"] = paired_wardrobe_items(conn, session["user_id"], result["pairings"])
+    result["wardrobe_items"] = paired_wardrobe_items(
+        conn, session["user_id"], result["pairings"], allowed_ids=set(selected_ids)
+    )
     result["is_liked"] = False
     result["is_saved"] = False
     conn.close()
@@ -650,7 +658,9 @@ def list_saved_matches():
     matches = []
     for row in rows:
         match = serialize_match(row)
-        match["wardrobe_items"] = paired_wardrobe_items(conn, row["user_id"], match["pairings"])
+        match["wardrobe_items"] = paired_wardrobe_items(
+            conn, row["user_id"], match["pairings"], allowed_ids=set(match["wardrobe_item_ids"])
+        )
         matches.append(match)
     conn.close()
     return jsonify(matches)

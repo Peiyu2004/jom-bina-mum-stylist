@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: jom-bina-mum-stylist-api
+    runtime: docker
+    repo: https://github.com/Peiyu2004/jom-bina-mum-stylist
+    rootDir: server
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: wardrobe-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ILMU_API_KEY
+        sync: false
+      - key: ILMU_BASE_URL
+        value: https://api.ilmu.ai/v1
+      - key: ILMU_VISION_MODEL
+        value: ilmu-vision-v1.3
+      - key: WARDROBE_DATA_DIR
+        value: /var/data
+      - key: WARDROBE_UPLOAD_DIR
+        value: /var/data/uploads
+      - key: ENABLE_DEMO_ACCOUNT
+        value: "true"

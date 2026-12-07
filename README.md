@@ -88,9 +88,15 @@ Render backend environment variables (set in the Render dashboard, never in git)
 
 Free-tier limitations to know before a demo:
 
-- The Render instance spins down after ~15 minutes of inactivity; the first request after that takes 50+ seconds. Warm it up beforehand with `curl https://jom-bina-mum-stylist.vercel.app/api/health`.
+- The Render instance spins down after ~15 minutes of inactivity; the first request after that takes 50+ seconds. Warm it up beforehand with `curl https://jom-bina-mum-stylist.vercel.app/api/health` (or open `/api/health` in a browser) and wait for `{"status":"ok"}`.
 - The free plan has no persistent disk, so the SQLite database and uploaded photos are wiped on every deploy and spin-down. Register a fresh account and re-add wardrobe items right before recording the demo.
-- For durable data, upgrade the Render service to a paid plan and attach a persistent disk mounted at `/var/data` (a `render.yaml` blueprint with this configuration is already in the repo).
+- The mannequin preview renders its base figure without clothing overlays on the free instance. Background removal needs enough CPU/RAM to load the ONNX model within the request timeout; the free tier (0.1 CPU / 512 MB) cannot finish in time. Run the mannequin demo locally with Docker Compose, where cutouts generate in a few seconds.
+- For durable data and a fully working mannequin on the live site, upgrade the Render service to a paid plan and attach a persistent disk mounted at `/var/data` (a `render.yaml` blueprint with this configuration is already in the repo).
+
+### How to use the deployed links
+
+- **App (open this one):** `https://jom-bina-mum-stylist.vercel.app` — sign in, then use Outfit match, My wardrobe, and Saved looks. The Vercel frontend proxies all `/api` and `/uploads` traffic to the Render backend, so no other address is needed.
+- **Backend only (not the app):** `https://jom-bina-mum-stylist-api.onrender.com` — serves only JSON API routes such as `/api/health`. Its root page just prints "Connected to server". Use it to wake up or health-check the backend before a demo, or to test API endpoints directly.
 
 ## Run with Docker Compose
 
@@ -109,7 +115,7 @@ docker build -t mum-stylist-api .\server
 docker run --rm -p 5000:5000 -e PORT=5000 mum-stylist-api
 ```
 
-The container starts gunicorn (`--timeout 120`) instead of the Flask development server.
+The container starts gunicorn (single worker, `--timeout 600`) instead of the Flask development server. The long timeout and one-worker setup suit low-CPU hosts; the first background-removal request on such hosts can take a couple of minutes while the model loads and compiles.
 
 ## Tests and build
 

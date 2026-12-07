@@ -1,7 +1,7 @@
 """Generate the project's banner images from scratch.
 
 Creates:
-- docs/assets/social-preview.png (1280x640, GitHub social preview / Open Graph)
+- docs/assets/social-preview.png (1920x1080, 16:9 — GitHub social preview / Open Graph)
 - docs/assets/banner.png (2560x320, wide README banner)
 
 Uses the app's warm earthy palette (olive greens, cream, terracotta).
@@ -85,26 +85,26 @@ def draw_m_badge(draw, cx, cy, radius, ring=True):
 
 
 def make_social_preview(path):
-    W, H = 1280, 640
+    W, H = 1920, 1080
     img = draw_soft_background(W, H, PALETTE["cream"])
     d = ImageDraw.Draw(img)
 
     # left: badge cluster
-    draw_m_badge(d, int(W * 0.19), int(H * 0.40), 74)
+    draw_m_badge(d, int(W * 0.19), int(H * 0.40), 110)
     # small satellite dots echoing jewellery/hijab pins
     for (cx, cy, r, color) in [
-        (int(W * 0.33), int(H * 0.22), 10, "#717b66"),
-        (int(W * 0.34), int(H * 0.62), 8, "#c59d7e"),
-        (int(W * 0.28), int(H * 0.78), 6, "#515b49"),
-        (int(W * 0.10), int(H * 0.68), 7, "#a8ad94"),
+        (int(W * 0.33), int(H * 0.22), 15, "#717b66"),
+        (int(W * 0.34), int(H * 0.62), 12, "#c59d7e"),
+        (int(W * 0.28), int(H * 0.78), 9, "#515b49"),
+        (int(W * 0.10), int(H * 0.68), 10, "#a8ad94"),
     ]:
         col = tuple(int(color[i : i + 2], 16) for i in (1, 3, 5))
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
 
     # right: app name + tagline
-    title_font = find_font(84)
-    tag_font = find_font(40)
-    sub_font = find_font(26)
+    title_font = find_font(126)
+    tag_font = find_font(60)
+    sub_font = find_font(39)
 
     ink = tuple(int(PALETTE["ink"][i : i + 2], 16) for i in (1, 3, 5))
     olive = tuple(int(PALETTE["olive"][i : i + 2], 16) for i in (1, 3, 5))

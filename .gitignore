@@ -15,3 +15,5 @@ server/data/cutouts/
 server/data/cutout-models/
 server/uploads/*
 !server/uploads/.gitkeep
+scripts/output/
+scripts/vo_frames/

@@ -548,6 +548,10 @@ async function createMatch() {
     error.value = 'Add at least one shopping photo of the items you are considering.'
     return
   }
+  if (!selectedWardrobeIds.value.length) {
+    error.value = 'Select the wardrobe pieces you want the stylist to pair with this item.'
+    return
+  }
   matching.value = true
   result.value = null
   const form = new FormData()
@@ -795,7 +799,7 @@ onUnmounted(() => {
 
               <section class="wardrobe-selection" aria-label="Select wardrobe pieces to include">
                 <div class="wardrobe-selection-heading">
-                  <div><span class="eyebrow">ALREADY IN YOUR CLOSET</span><p>Select items to include in this outfit check, or leave them all unselected for the stylist to choose.</p></div>
+                  <div><span class="eyebrow">ALREADY IN YOUR CLOSET</span><p>Select the wardrobe pieces you want the stylist to pair with this outfit check. Only the pieces you select are considered.</p></div>
                   <span>{{ selectedWardrobeIds.length }} selected</span>
                 </div>
                 <div class="wardrobe-selection-grid">
@@ -827,6 +831,7 @@ onUnmounted(() => {
                 <span class="button-arrow">{{ matching ? '···' : '↗' }}</span>
               </button>
               <p v-if="wardrobe.length === 0" class="inline-hint">Add your first wardrobe piece before matching.</p>
+              <p v-else-if="!selectedWardrobeIds.length" class="inline-hint">Select the wardrobe pieces you want the stylist to pair with this item.</p>
             </div>
 
             <aside class="match-aside">

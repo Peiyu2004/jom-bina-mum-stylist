@@ -184,12 +184,60 @@ class WardrobeApiTests(unittest.TestCase):
             "/api/matches/analyze",
             data={
                 "occasion": "Kenduri",
+                "wardrobe_item_ids": json.dumps([1]),
                 "screenshot": (self.image_upload(), "shopping.jpg"),
             },
             content_type="multipart/form-data",
         )
         self.assertEqual(response.status_code, 503)
         self.assertIn("not configured", response.json["error"])
+
+    def test_match_without_selection_sends_no_wardrobe_items(self):
+        self.register()
+        first = self.add_wardrobe_item(name="Blue kurung")
+        second = self.add_wardrobe_item(category="Shoes", name="Cream shoes")
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 201)
+
+        ai_client = Mock()
+        ai_client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content=json.dumps(
+                            {
+                                "score_breakdown": {
+                                    "color_harmony": 80,
+                                    "occasion_formality": 100,
+                                    "item_role_fit": 90,
+                                    "wardrobe_accessory_coordination": 60,
+                                    "pattern_style_cohesion": 90,
+                                },
+                                "explanation": "The warm tones work well together.",
+                                "pairings": [],
+                                "clashes": [],
+                                "missing_pieces": [],
+                            }
+                        )
+                    )
+                )
+            ]
+        )
+        with patch.object(wardrobe_app, "get_ai_client", return_value=ai_client):
+            response = self.client.post(
+                "/api/matches/analyze",
+                data={
+                    "occasion": "Kenduri",
+                    "wardrobe_item_ids": json.dumps([]),
+                    "screenshot": (self.image_upload(), "shopping.jpg"),
+                },
+                content_type="multipart/form-data",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        content = ai_client.chat.completions.create.call_args.kwargs["messages"][1]["content"]
+        self.assertEqual(sum(part["type"] == "image_url" for part in content), 1)
+        self.assertEqual(response.json["wardrobe_items"], [])
 
     def test_match_can_be_liked_and_retrieved_from_saved_looks(self):
         self.register()
@@ -224,6 +272,7 @@ class WardrobeApiTests(unittest.TestCase):
                 data={
                     "occasion": "Kenduri",
                     "target_item": "Hat",
+                    "wardrobe_item_ids": json.dumps([1]),
                     "screenshot": (self.image_upload(), "shopping.jpg"),
                 },
                 content_type="multipart/form-data",

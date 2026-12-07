@@ -177,10 +177,7 @@ def paired_wardrobe_items(conn, user_id, pairings):
 
 def selected_wardrobe_items(conn, user_id, selected_ids):
     if not selected_ids:
-        return conn.execute(
-            "SELECT * FROM wardrobe WHERE user_id = ? ORDER BY id DESC LIMIT 10",
-            (user_id,),
-        ).fetchall()
+        return []
     placeholders = ",".join("?" for _ in selected_ids)
     rows = conn.execute(
         f"SELECT * FROM wardrobe WHERE user_id = ? AND id IN ({placeholders})",
@@ -190,6 +187,12 @@ def selected_wardrobe_items(conn, user_id, selected_ids):
     if len(by_id) != len(selected_ids):
         return None
     return [by_id[item_id] for item_id in selected_ids]
+
+
+def wardrobe_exists(conn, user_id):
+    return conn.execute(
+        "SELECT 1 FROM wardrobe WHERE user_id = ? LIMIT 1", (user_id,)
+    ).fetchone() is not None
 
 
 def login_required(handler):
@@ -484,11 +487,14 @@ def analyze_match():
         return jsonify({"error": "Choose a valid occasion."}), 400
 
     conn = get_db()
-    wardrobe = selected_wardrobe_items(conn, session["user_id"], selected_ids)
-    if wardrobe is None:
-        conn.close()
-        return jsonify({"error": "One or more selected wardrobe items are unavailable."}), 400
-    if not wardrobe:
+    if selected_ids:
+        wardrobe = selected_wardrobe_items(conn, session["user_id"], selected_ids)
+        if wardrobe is None:
+            conn.close()
+            return jsonify({"error": "One or more selected wardrobe items are unavailable."}), 400
+    else:
+        wardrobe = []
+    if not wardrobe and not wardrobe_exists(conn, session["user_id"]):
         conn.close()
         return jsonify({"error": "Add at least one wardrobe item before creating a match."}), 400
 
@@ -522,8 +528,6 @@ def analyze_match():
     selected_prompt = (
         "The user explicitly selected the following wardrobe items for assessment. Include every selected item "
         "as a pairing and clearly mention any clash rather than assuming it coordinates: "
-        if selected_ids
-        else "Suggest only the most useful owned wardrobe pieces as pairings. "
     )
     content = [
         {

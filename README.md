@@ -38,7 +38,7 @@ You need Python 3.10+ and Node.js 20.19+ or 22.12+.
 
 The API listens on `http://localhost:5000`. SQLite data and uploaded images are created under `server\data` and `server\uploads`.
 
-The mannequin generates transparent foreground cutouts locally with a small CPU model. On the first cutout request, the model downloads once and is cached under `server\data\cutout-models`; Docker persists it in the `wardrobe-data` volume. Original uploads are unchanged. This removes image backgrounds, but does not isolate a shirt from a person wearing it. Use the shopping-photo crop tool and close-up wardrobe photos for better placement. The result remains a visual approximation. Outfit matching itself continues to send images to ILMU as described below.
+The mannequin generates transparent foreground cutouts locally. It uses the full `u2net` model with alpha matting for softer, cleaner garment edges (configurable via `CUTOUT_MODEL` and `CUTOUT_MAX_PIXELS` in `server\.env`). On the first cutout request, the model downloads once (~170 MB) and is cached under `server\data\cutout-models`; Docker persists it in the `wardrobe-data` volume. Original uploads are unchanged. This removes image backgrounds, but does not isolate a shirt from a person wearing it. Use the shopping-photo crop tool and close-up wardrobe photos for better placement. The result remains a visual approximation. Outfit matching itself continues to send images to ILMU as described below.
 
 ### Demo login
 

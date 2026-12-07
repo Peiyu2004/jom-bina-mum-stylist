@@ -7,6 +7,8 @@ from PIL import Image, ImageOps
 
 _cutout_lock = threading.Lock()
 _cutout_session = None
+_CUTOUT_MODEL = os.getenv("CUTOUT_MODEL", "u2net")
+_CUTOUT_MAX_SIZE = int(os.getenv("CUTOUT_MAX_PIXELS", "1500"))
 
 
 def process_and_save_image(file_storage, upload_dir, max_size=(1024, 1024), quality=85):
@@ -92,13 +94,20 @@ def create_background_cutout(source_path, output_path):
 
     with _cutout_lock:
         if _cutout_session is None:
-            _cutout_session = new_session("u2netp")
+            _cutout_session = new_session(_CUTOUT_MODEL)
         with open(source_path, "rb") as source_file:
-            cutout_bytes = remove(source_file.read(), session=_cutout_session)
+            cutout_bytes = remove(
+                source_file.read(),
+                session=_cutout_session,
+                alpha_matting=True,
+                alpha_matting_foreground_threshold=240,
+                alpha_matting_background_threshold=15,
+                alpha_matting_erode_size=8,
+            )
 
         with Image.open(io.BytesIO(cutout_bytes)) as cutout:
             cutout = cutout.convert("RGBA")
-            cutout.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+            cutout.thumbnail((_CUTOUT_MAX_SIZE, _CUTOUT_MAX_SIZE), Image.Resampling.LANCZOS)
             cutout = trim_to_content(cutout)
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             cutout.save(output_path, format="PNG", optimize=True)

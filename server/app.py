@@ -724,9 +724,9 @@ def serve_upload(filename):
                     os.path.join(UPLOAD_DIR, filename),
                     cutout_path,
                 )
-            except RuntimeError as error:
+            except (RuntimeError, MemoryError) as error:
                 app.logger.error("Local background removal is unavailable: %s", error)
-                return jsonify({"error": str(error)}), 503
+                return send_from_directory(UPLOAD_DIR, filename)
         return send_from_directory(CUTOUT_DIR, cutout_filename, mimetype="image/png")
     return send_from_directory(UPLOAD_DIR, filename)
 

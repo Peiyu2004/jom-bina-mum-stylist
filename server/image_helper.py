@@ -91,6 +91,7 @@ def create_background_cutout(source_path, output_path):
 
     model_cache = os.path.join(os.path.dirname(os.path.dirname(output_path)), "cutout-models")
     os.environ.setdefault("U2NET_HOME", model_cache)
+    use_matting = os.getenv("CUTOUT_ALPHA_MATTING", "false").lower() == "true"
 
     with _cutout_lock:
         if _cutout_session is None:
@@ -99,7 +100,7 @@ def create_background_cutout(source_path, output_path):
             cutout_bytes = remove(
                 source_file.read(),
                 session=_cutout_session,
-                alpha_matting=True,
+                alpha_matting=use_matting,
                 alpha_matting_foreground_threshold=240,
                 alpha_matting_background_threshold=15,
                 alpha_matting_erode_size=8,

@@ -4,3 +4,4 @@ python-dotenv
 pillow
 openai
 rembg[cpu]
+gunicorn

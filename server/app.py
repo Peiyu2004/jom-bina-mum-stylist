@@ -22,6 +22,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.getenv("WARDROBE_DATA_DIR", os.path.join(BASE_DIR, "data"))
 UPLOAD_DIR = os.getenv("WARDROBE_UPLOAD_DIR", os.path.join(BASE_DIR, "uploads"))
 CUTOUT_DIR = os.path.join(DATA_DIR, "cutouts")
+CUTOUTS_ENABLED = os.getenv("ENABLE_CUTOUTS", "true").lower() == "true"
 DB_PATH = os.path.join(DATA_DIR, "wardrobe.sqlite3")
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 ALLOWED_CATEGORIES = {"Clothing", "Hijab", "Shoes", "Bag", "Hat", "Bracelet"}
@@ -716,6 +717,8 @@ def serve_upload(filename):
     if not owned_wardrobe_image and not owned_match_image:
         return jsonify({"error": "Image not found."}), 404
     if request.args.get("cutout") == "1":
+        if not CUTOUTS_ENABLED:
+            return send_from_directory(UPLOAD_DIR, filename)
         cutout_filename = f"{os.path.splitext(filename)[0]}.png"
         cutout_path = os.path.join(CUTOUT_DIR, cutout_filename)
         if not os.path.isfile(cutout_path):
